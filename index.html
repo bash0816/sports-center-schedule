@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ジム・プール空き状況</title>
+    <style>
+      :root {
+        --bg: #f4f6f5;
+        --surface: #ffffff;
+        --ink: #1c2422;
+        --ink-soft: #4c5a56;
+        --line: #d9e0dd;
+        --accent: #0f766e;
+        --accent-ink: #ffffff;
+        --ok: #15803d;
+        --ok-bg: #e7f4ec;
+        --warn: #b45309;
+        --warn-bg: #fdf1de;
+        --no: #b91c1c;
+        --no-bg: #fbe9e9;
+        --today-bg: #0f766e;
+        --today-ink: #ffffff;
+        --gym: #9a3412;
+        --pool: #0369a1;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101514;
+          --surface: #1a201f;
+          --ink: #e8edeb;
+          --ink-soft: #a7b4b0;
+          --line: #333d3a;
+          --accent: #2dd4bf;
+          --accent-ink: #062e2a;
+          --ok: #4ade80;
+          --ok-bg: #14301f;
+          --warn: #fbbf24;
+          --warn-bg: #38290d;
+          --no: #f87171;
+          --no-bg: #3a1717;
+          --today-bg: #0f766e;
+          --today-ink: #ffffff;
+          --gym: #fb923c;
+          --pool: #38bdf8;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+        line-height: 1.5;
+        -webkit-text-size-adjust: 100%;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 20px 14px 40px;
+      }
+      h1 {
+        font-size: 1.45rem;
+        line-height: 1.3;
+        margin: 4px 0 2px;
+        letter-spacing: 0.01em;
+      }
+      .place {
+        color: var(--ink-soft);
+        font-size: 0.92rem;
+        margin: 0 0 14px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        align-items: center;
+        margin-bottom: 18px;
+        font-size: 0.85rem;
+        color: var(--ink-soft);
+      }
+      .meta a {
+        color: var(--accent);
+        font-weight: 700;
+        text-decoration: none;
+        border: 1.5px solid var(--accent);
+        border-radius: 999px;
+        padding: 5px 14px;
+      }
+      .meta a:active { opacity: 0.7; }
+
+      section.day {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        margin-bottom: 18px;
+      }
+      .day-head {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        padding: 12px 16px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .day-head .date {
+        font-size: 1.35rem;
+        font-weight: 800;
+      }
+      .day-head .dow { font-weight: 700; }
+      .day-head .dow.sun { color: var(--no); }
+      .day-head .dow.sat { color: var(--pool); }
+      .badge {
+        margin-left: auto;
+        font-size: 0.8rem;
+        font-weight: 800;
+        padding: 3px 12px;
+        border-radius: 999px;
+        background: var(--line);
+        color: var(--ink-soft);
+        white-space: nowrap;
+      }
+      .badge.today {
+        background: var(--today-bg);
+        color: var(--today-ink);
+      }
+      .closed-note {
+        margin: 0;
+        padding: 24px 16px;
+        text-align: center;
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: var(--no);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      th, td {
+        padding: 10px 6px;
+        text-align: center;
+        vertical-align: middle;
+        border-top: 1px solid var(--line);
+      }
+      thead th {
+        border-top: none;
+        font-size: 0.82rem;
+        color: var(--ink-soft);
+        font-weight: 700;
+        padding: 8px 6px 4px;
+      }
+      th.fac {
+        width: 24%;
+        text-align: left;
+        padding-left: 16px;
+        font-size: 0.98rem;
+        color: var(--ink);
+      }
+      th.fac .en {
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+      }
+      th.fac.gym .en { color: var(--gym); }
+      th.fac.pool .en { color: var(--pool); }
+
+      .cell .mark {
+        display: block;
+        font-size: 1.5rem;
+        font-weight: 800;
+        line-height: 1.15;
+      }
+      .cell .note {
+        display: block;
+        font-size: 0.74rem;
+        line-height: 1.45;
+        margin-top: 3px;
+        color: var(--ink-soft);
+      }
+      .cell.ok .mark { color: var(--ok); }
+      .cell.mixed { background: var(--warn-bg); }
+      .cell.mixed .mark { color: var(--warn); font-size: 1.05rem; }
+      .cell.no .mark { color: var(--no); }
+      td.timecell { padding: 8px 4px; }
+      .slot {
+        display: block;
+        font-size: 0.78rem;
+        line-height: 1.5;
+        padding: 3px 2px;
+        border-radius: 6px;
+      }
+      .slot + .slot { margin-top: 4px; }
+      .slot b { font-size: 0.92rem; }
+      .slot.ok { background: var(--ok-bg); color: var(--ok); }
+      .slot.warn { background: var(--surface); color: var(--warn); font-weight: 700; }
+      @media (prefers-color-scheme: dark) {
+        .slot.warn { background: var(--warn-bg); }
+      }
+      .slot .t { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+      .legend {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 16px;
+        font-size: 0.86rem;
+      }
+      .legend h2 {
+        font-size: 0.95rem;
+        margin: 0 0 8px;
+      }
+      .legend ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .legend li { padding: 3px 0; }
+      .legend .m { font-weight: 800; margin-right: 6px; }
+      .legend .m.ok { color: var(--ok); }
+      .legend .m.warn { color: var(--warn); }
+      .legend .m.no { color: var(--no); }
+      .src {
+        margin-top: 14px;
+        font-size: 0.8rem;
+        color: var(--ink-soft);
+      }
+      .src a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>ジム・プール空き状況</h1>
+      <p class="place">東京都障害者総合スポーツセンター ― トレーニング室とプールのみ</p>
+
+      <!--DATA-START-->
+      <div class="meta">
+        <span>2026年12月8日時点の情報です</span>
+        <a href="https://tsad-portal.com/mscd/facility/use" target="_blank" rel="noopener">公式ページで最新を確認</a>
+      </div>
+
+      <!-- 今日 -->
+      <section class="day" aria-label="今日 12月8日 火曜日">
+        <div class="day-head">
+          <span class="date">12/8</span>
+          <span class="dow">（火）</span>
+          <span class="badge today">今日</span>
+        </div>
+        <table>
+          <thead>
+            <tr><th scope="col"></th><th scope="col">午前</th><th scope="col">午後</th><th scope="col">夜間</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" class="fac gym">トレーニング室<span class="en">GYM</span></th>
+              <td class="cell ok"><span class="mark">〇</span></td>
+              <td class="cell ok"><span class="mark">〇</span></td>
+              <td class="cell ok"><span class="mark">〇</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fac pool">プール<span class="en">POOL</span></th>
+              <td class="cell ok"><span class="mark">〇</span></td>
+              <td class="cell ok"><span class="mark">〇</span></td>
+              <td class="cell ok"><span class="mark">〇</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 明日 -->
+      <section class="day" aria-label="明日 12月9日 水曜日">
+        <div class="day-head">
+          <span class="date">12/9</span>
+          <span class="dow">（水）</span>
+          <span class="badge">明日</span>
+        </div>
+        <p class="closed-note">休館日</p>
+      </section>
+
+      <!-- 明後日 -->
+      <section class="day" aria-label="明後日 12月10日 木曜日">
+        <div class="day-head">
+          <span class="date">12/10</span>
+          <span class="dow">（木）</span>
+          <span class="badge">明後日</span>
+        </div>
+        <table>
+          <thead>
+            <tr><th scope="col"></th><th scope="col">午前</th><th scope="col">午後</th><th scope="col">夜間</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" class="fac gym">トレーニング室<span class="en">GYM</span></th>
+              <td class="cell ok"><span class="mark">〇</span></td>
+              <td class="cell ok"><span class="mark">〇</span></td>
+              <td class="cell ok"><span class="mark">〇</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fac pool">プール<span class="en">POOL</span></th>
+              <td class="cell ok"><span class="mark">〇</span></td>
+              <td class="cell ok"><span class="mark">〇</span></td>
+              <td class="timecell">
+                <span class="slot warn"><span class="t">17:00〜19:30</span><br />教室（活動支援）</span>
+                <span class="slot ok"><span class="t">19:30〜20:20</span> <b>〇</b></span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!--DATA-END-->
+      <div class="legend">
+        <h2>表示の見方（公式ページより）</h2>
+        <ul>
+          <li><span class="m ok">〇</span>個人利用可</li>
+          <li><span class="m warn">教室</span>教室開催のため個人利用はできません（「当日参加可」の教室は申込不要で参加できます）</li>
+          <li><span class="m warn">活動支援</span>事前申込制（団体対象）の教室のため個人利用はできません</li>
+          <li><span class="m no">✕</span>利用不可</li>
+        </ul>
+        <p class="src">出典：東京都障害者スポーツ協会ポータルサイト「施設利用状況」<br />
+        <a href="https://tsad-portal.com/mscd/facility/use" target="_blank" rel="noopener">https://tsad-portal.com/mscd/facility/use</a></p>
+      </div>
+    </main>
+  </body>
+</html>
